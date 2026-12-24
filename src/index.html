@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Is it a puzzle?</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+<main>
+  <div id="board-wrap">
+    <div id="board"></div>
+    <div id="promotion" hidden>
+      <button data-piece="q" aria-label="Queen"><span class="cg-wrap"><piece class="queen"></piece></span></button>
+      <button data-piece="r" aria-label="Rook"><span class="cg-wrap"><piece class="rook"></piece></span></button>
+      <button data-piece="b" aria-label="Bishop"><span class="cg-wrap"><piece class="bishop"></piece></span></button>
+      <button data-piece="n" aria-label="Knight"><span class="cg-wrap"><piece class="knight"></piece></span></button>
+    </div>
+  </div>
+  <aside>
+    <div id="status" role="status"><div id="status-title"></div><div id="status-detail"></div></div>
+    <div id="actions">
+      <button id="not-puzzle">This is not a puzzle</button>
+      <button id="show" hidden>Show the answer</button>
+      <button id="next" hidden>Next position</button>
+    </div>
+    <div id="result" hidden><p id="result-text"></p><a id="link" target="_blank" rel="noopener"></a></div>
+    <dl>
+      <dt>Right first time</dt><dd id="s-all"></dd>
+      <dt>Puzzles solved</dt><dd id="s-puzzle"></dd>
+      <dt>Non-puzzles spotted</dt><dd id="s-quiet"></dd>
+      <dt>Positions answered</dt><dd id="s-count"></dd>
+      <dt>Streak</dt><dd id="s-streak"></dd>
+    </dl>
+    <div id="settings">
+      <label>Puzzle difficulty
+        <select id="level">
+          <option value="all">All</option>
+          <option value="easy">Easy (under 1200)</option>
+          <option value="medium">Medium (1200–1599)</option>
+          <option value="hard">Hard (1600–1999)</option>
+          <option value="expert">Expert (2000+)</option>
+        </select>
+      </label>
+      <button id="reset">Reset results</button>
+    </div>
+  </aside>
+</main>
+<script src="data/positions.js"></script>
+<script src="app/app.js"></script>
+</body>
+</html>
