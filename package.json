@@ -1,0 +1,15 @@
+{
+  "name": "chess-puzzles",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build_app.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@lichess-org/chessground": "^10.1.1",
+    "chess.js": "^1.4.0",
+    "esbuild": "^0.28.2"
+  }
+}
