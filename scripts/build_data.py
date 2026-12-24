@@ -184,7 +184,7 @@ def check(engine, before, move, score_before, nodes):
     return [[b.san(i["pv"][0]), i["pv"][0].uci(), s] for i, s in zip(info, scores)]
 
 
-def load_quiet(count, puzzles, month, engine_path, nodes, workers, max_minutes, rng):
+def load_quiet(count, puzzles, month, engine_path, nodes, workers, max_minutes, rng, save):
     target = collections.Counter()
     for _, fen, moves, *_ in puzzles:
         target[traits(chess.Board(fen), chess.Move.from_uci(moves.split()[0]))] += 1
@@ -204,8 +204,9 @@ def load_quiet(count, puzzles, month, engine_path, nodes, workers, max_minutes, 
     futures = {}
     with cf.ThreadPoolExecutor(workers) as pool:
         while True:
-            open_ = any(have[k] < q for k, q in quota.items()) and time.time() - start < max_minutes * 60
-            while open_ and len(futures) < workers * 3:
+            # The last few rare positions would take longer than all the others, so 98% will do.
+            open_ = len(out) < 0.98 * sum(quota.values())
+            while open_ and time.time() - start < max_minutes * 60 and len(futures) < workers * 3:
                 game = next(games, None)
                 if game is None:
                     open_ = False
@@ -235,12 +236,20 @@ def load_quiet(count, puzzles, month, engine_path, nodes, workers, max_minutes, 
                     out.append([f"g-{gid}", before.fen(), move.uci(), top])
                 if checked % 200 == 0:
                     print(f"  {len(out)}/{sum(quota.values())} kept, {checked} checked, {offered} games, {time.time()-start:.0f}s", flush=True)
+                    save(out)
     for e in engines:
         e.quit()
     short = {k: (have[k], q) for k, q in quota.items() if have[k] < q}
     if short:
         print("Groups not filled (phase, balance, capture, check) -> (have, wanted):", short)
     return out
+
+
+def write(puzzles, quiet):
+    rows = lambda items: "[\n" + ",\n".join(json.dumps(i, separators=(",", ":")) for i in items) + "\n]"
+    tmp = CACHE / "positions.js"
+    tmp.write_text(f"window.POSITIONS={{puzzles:{rows(puzzles)},quiet:{rows(quiet)}}};\n")
+    tmp.replace(ROOT / "data" / "positions.js")
 
 
 def main():
@@ -266,12 +275,10 @@ def main():
         puzzles = load_puzzles(a.puzzles, rng)
         cached.write_text(json.dumps(puzzles))
     print(f"{len(puzzles)} puzzles. Finding quiet positions...", flush=True)
-    quiet = load_quiet(a.quiet, puzzles, a.month, a.stockfish, a.nodes, a.workers, a.max_minutes, rng)
+    quiet = load_quiet(a.quiet, puzzles, a.month, a.stockfish, a.nodes, a.workers, a.max_minutes, rng, lambda quiet: write(puzzles, quiet))
     rng.shuffle(quiet)
-    rows = lambda items: "[\n" + ",\n".join(json.dumps(i, separators=(",", ":")) for i in items) + "\n]"
-    out = ROOT / "data" / "positions.js"
-    out.write_text(f"window.POSITIONS={{puzzles:{rows(puzzles)},quiet:{rows(quiet)}}};\n")
-    print(f"Wrote {len(puzzles)} puzzles and {len(quiet)} quiet positions to {out}")
+    write(puzzles, quiet)
+    print(f"Wrote {len(puzzles)} puzzles and {len(quiet)} quiet positions")
 
 
 if __name__ == "__main__":
