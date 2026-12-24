@@ -5,8 +5,12 @@ are puzzles; in the rest, nothing decisive is available.
 
 ## Play
 
-Download or clone this repository and open `index.html` in a browser. There is nothing to install.
-Results are saved in that browser.
+Online: <https://spencerhaven.github.io/chess-puzzles/>
+
+Offline: download or clone this repository and open `index.html` in a browser. There is nothing to
+install.
+
+Either way, results are saved only in your browser.
 
 For each position, either:
 
@@ -64,4 +68,7 @@ npm test
 Puzzles and games: [Lichess open database](https://database.lichess.org) (CC0).
 Board: [Chessground](https://github.com/lichess-org/chessground) (GPL-3.0-or-later).
 Rules: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause).
-The bundled app includes Chessground, so distributing it is subject to the GPL.
+
+## License
+
+GPL-3.0-or-later (see `LICENSE`), because the app includes Chessground.
