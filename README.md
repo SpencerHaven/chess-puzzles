@@ -20,6 +20,9 @@ For each position, either:
 Only your first answer counts, but you can keep trying. A wrong move gets the same message in both
 kinds of position, so it does not give away which kind it is. `Enter` goes to the next position.
 
+When a puzzle is over, or you press "Show the answer", step through the solution with the arrow
+buttons, the `←` and `→` keys (`Home` and `End` jump to either end), or by clicking a move.
+
 ## What counts as "not a puzzle"
 
 Every position has moves that lose, so "no move matters" cannot be taken literally. Here it means:

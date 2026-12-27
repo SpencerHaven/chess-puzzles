@@ -21,6 +21,15 @@
   </div>
   <aside>
     <div id="status" role="status"><div id="status-title"></div><div id="status-detail"></div></div>
+    <div id="replay" role="group" aria-label="Step through the solution" hidden>
+      <div id="steps">
+        <button id="first" aria-label="Back to the start" title="Start (Home)">⏮&#xFE0E;</button>
+        <button id="back" aria-label="Previous move" title="Previous move (←)">◀&#xFE0E;</button>
+        <button id="forward" aria-label="Next move" title="Next move (→)">▶&#xFE0E;</button>
+        <button id="last" aria-label="To the end" title="End (End)">⏭&#xFE0E;</button>
+      </div>
+      <div id="moves"></div>
+    </div>
     <div id="actions">
       <button id="not-puzzle">This is not a puzzle</button>
       <button id="show" hidden>Show the answer</button>

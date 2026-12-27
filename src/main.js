@@ -26,6 +26,8 @@ function save() {
 
 let session;
 let recorded;
+let line = null; // moves to step through, once a puzzle is over
+let ply = 0; // index into `line` of the move shown on the board
 let turnId = 0; // cancels pending timers when a new position is loaded
 
 const ground = Chessground($('board'), {
@@ -50,6 +52,32 @@ function sync(playable, shapes = []) {
     movable: { color: playable ? colorName(session.color) : undefined, dests },
   });
   ground.setAutoShapes(shapes);
+}
+
+/** Puts one step of the finished puzzle on the board. */
+function view(to) {
+  ply = Math.max(0, Math.min(line.length - 1, to));
+  const { from, to: dest, fen, turn, check } = line[ply];
+  ground.set({
+    fen, check, turnColor: colorName(turn), lastMove: [from, dest],
+    movable: { color: undefined, dests: new Map() },
+  });
+  // aria-disabled, not disabled: a disabled button would drop focus and swallow the arrow keys.
+  for (const id of ['first', 'back']) $(id).ariaDisabled = ply === 0;
+  for (const id of ['forward', 'last']) $(id).ariaDisabled = ply === line.length - 1;
+  for (const [i, button] of [...$('moves').children].entries()) button.ariaCurrent = i + 1 === ply ? 'step' : null;
+}
+
+function startReplay(at) {
+  line = session.line();
+  $('moves').replaceChildren(...line.slice(1).map(({ label }, i) => {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.onclick = () => view(i + 1);
+    return button;
+  }));
+  $('replay').hidden = false;
+  view(at ?? line.length - 1);
 }
 
 function later(ms, fn) {
@@ -106,6 +134,8 @@ function next() {
   const position = pickNext(puzzles, quiet, { seen, min, max });
   session = new Session(position);
   recorded = false;
+  line = null;
+  $('replay').hidden = true;
   $('result').hidden = true;
   $('promotion').hidden = true;
   const side = colorName(session.color);
@@ -166,9 +196,11 @@ function askPromotion() {
   });
 }
 
-function finish(revealed = false) {
+/** @param revealedAt where in the line the player gave up, if they did */
+function finish(revealed = false, revealedAt = undefined) {
   const { position } = session;
-  if (revealed) status('', session.isPuzzle ? 'Solution shown' : 'This is not a puzzle');
+  if (revealed && session.isPuzzle) status('', 'Solution', 'Step through it with the arrows below or your arrow keys.');
+  else if (revealed) status('', 'This is not a puzzle');
   else if (session.isPuzzle) status('good', 'Puzzle solved', session.firstTry ? 'Right first time.' : 'Solved, but counted as a miss.');
   else status('good', 'Correct, this is not a puzzle', session.firstTry ? 'Right first time.' : 'Counted as a miss.');
 
@@ -177,6 +209,7 @@ function finish(revealed = false) {
     $('result-text').textContent = `Rated ${position.rating}. Themes: ${themes}.`;
     $('link').href = `https://lichess.org/training/${position.id}`;
     $('link').textContent = 'Open this puzzle on Lichess';
+    startReplay(revealedAt);
   } else {
     // Scores are stored from the side to move; show them from White's side as chess sites do.
     const sign = session.color === 'w' ? 1 : -1;
@@ -208,21 +241,17 @@ $('show').onclick = () => {
   session.giveUp();
   $('show').hidden = true;
   $('not-puzzle').disabled = true;
-  if (!session.isPuzzle) {
-    finish(true);
-    return refresh();
-  }
-  sync(false);
-  const step = () => {
-    session.playNext();
-    sync(false);
-    if (session.done) {
-      finish(true);
-      refresh();
-    } else later(900, step);
-  };
-  later(400, step);
+  // Leave the board where the player got stuck, so they step into the answer themselves.
+  const stuckAt = session.line().length - 1;
+  while (!session.done) session.playNext();
+  finish(true, stuckAt);
+  refresh();
 };
+
+$('first').onclick = () => view(0);
+$('back').onclick = () => view(ply - 1);
+$('forward').onclick = () => view(ply + 1);
+$('last').onclick = () => view(line.length - 1);
 
 $('next').onclick = next;
 $('level').value = store.level;
@@ -239,7 +268,12 @@ $('reset').onclick = () => {
   save();
   stats();
 };
+const REPLAY_KEYS = { Home: 'first', ArrowLeft: 'back', ArrowRight: 'forward', End: 'last' };
 document.addEventListener('keydown', (e) => {
+  if (line && REPLAY_KEYS[e.key] && !e.target.closest('select') && !(e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)) {
+    e.preventDefault();
+    return $(REPLAY_KEYS[e.key]).click();
+  }
   if (e.target.closest('button, select, a')) return;
   if (e.key === 'n' && !$('not-puzzle').disabled) $('not-puzzle').click();
   if ((e.key === 'Enter' || e.key === ' ') && session.done) {
