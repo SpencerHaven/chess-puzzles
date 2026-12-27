@@ -65,6 +65,25 @@ test('giving up counts as wrong', () => {
   assert.equal(s.firstTry, false);
 });
 
+test('the line can be stepped through from the starting position', () => {
+  const s = puzzle();
+  const start = s.chess.fen();
+  s.giveUp();
+  while (!s.done) s.playNext();
+  const line = s.line();
+  assert.equal(line[0].fen, start);
+  assert.deepEqual(line.slice(1).map((m) => m.label), ['2. Qh5', 'Nf6', '3. Qxf7#']);
+  assert.deepEqual(line.map((m) => m.check), [false, false, false, true]);
+  assert.equal(line.at(-1).fen, s.chess.fen());
+  assert.equal(line.at(-1).turn, 'b');
+});
+
+test('a line that starts with Black shows the move number', () => {
+  const s = new Session(unpack('puzzle', ['p3', START, 'e2e4 e7e5 g1f3 b8c6', 900, 'short']));
+  while (!s.done) s.playNext();
+  assert.deepEqual(s.line().slice(1).map((m) => m.label), ['1… e5', '2. Nf3', 'Nc6']);
+});
+
 test('about half are puzzles, the rating filter holds, and nothing repeats early', () => {
   const puzzles = Array.from({ length: 2000 }, (_, i) => [`p${i}`, START, 'e2e4 e7e5', 800 + i, '']);
   const quietRows = Array.from({ length: 2000 }, (_, i) => [`q${i}`, START, 'e2e4', []]);

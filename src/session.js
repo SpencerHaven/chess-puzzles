@@ -71,6 +71,18 @@ export class Session {
     return move;
   }
 
+  /**
+   * The moves played so far, for stepping back and forth. Entry 0 is the opponent's last move,
+   * so it stands for the starting position; the rest are the solution.
+   */
+  line() {
+    return this.chess.history({ verbose: true }).map((m, i) => {
+      const number = m.before.split(' ')[5];
+      const prefix = m.color === 'w' ? `${number}. ` : i === 1 ? `${number}… ` : '';
+      return { from: m.from, to: m.to, fen: m.after, turn: m.color === 'w' ? 'b' : 'w', check: /[+#]$/.test(m.san), label: prefix + m.san };
+    });
+  }
+
   /** @returns 'solved' | 'wrong' */
   claimNotPuzzle() {
     if (this.done || this.knownPuzzle) throw new Error('not available');
